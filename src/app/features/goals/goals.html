@@ -1,0 +1,469 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>{{ 'goals.title' | t }}</h1>
+      <p class="muted">{{ 'goals.subtitle' | t }}</p>
+    </div>
+    <button type="button" class="btn btn-primary" (click)="openCreate()">
+      <app-icon name="plus" [size]="18" /> {{ 'goals.new' | t }}
+    </button>
+  </div>
+
+  @if (loadError(); as message) {
+    <div class="alert error" role="alert">
+      {{ message }}
+      <button type="button" class="btn btn-ghost retry" (click)="load()">
+        {{ 'common.retry' | t }}
+      </button>
+    </div>
+  }
+
+  @if (!loading() && activeGoals().length > 0) {
+    <div class="card summary fit-host">
+      <span>{{ 'goals.totalSaved' | t }}</span>
+      <strong class="num fit-value" [style.--chars]="money(totalSaved()).length">{{
+        money(totalSaved())
+      }}</strong>
+      <small>{{ 'goals.totalTarget' | t: { target: money(totalTarget()) } }}</small>
+    </div>
+  }
+
+  <div class="segmented" role="tablist" [attr.aria-label]="'goals.tabLabel' | t">
+    <button
+      type="button"
+      role="tab"
+      [class.active]="tab() === 'active'"
+      [attr.aria-selected]="tab() === 'active'"
+      (click)="tab.set('active')"
+    >
+      {{ 'goals.tabActive' | t }}
+    </button>
+    <button
+      type="button"
+      role="tab"
+      [class.active]="tab() === 'archived'"
+      [attr.aria-selected]="tab() === 'archived'"
+      (click)="tab.set('archived')"
+    >
+      {{ 'goals.tabArchived' | t }}
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="grid grid-2">
+      @for (n of [1, 2]; track n) {
+        <div class="skeleton" style="height: 230px"></div>
+      }
+    </div>
+  } @else if (visible().length === 0 && !loadError()) {
+    <div class="card">
+      @if (tab() === 'active') {
+        <app-empty-state
+          icon="target"
+          [title]="'goals.emptyTitle' | t"
+          [message]="'goals.emptyText' | t"
+        >
+          <button type="button" class="btn btn-primary" (click)="openCreate()">
+            <app-icon name="plus" [size]="18" /> {{ 'goals.new' | t }}
+          </button>
+        </app-empty-state>
+      } @else {
+        <app-empty-state
+          icon="archive"
+          [title]="'goals.emptyArchivedTitle' | t"
+          [message]="'goals.emptyArchivedText' | t"
+        />
+      }
+    </div>
+  } @else {
+    <div class="grid grid-2">
+      @for (goal of visible(); track goal.id) {
+        <article class="card goal fit-host" [class.archived]="goal.isArchived">
+          <header>
+            @if (goal.isArchived) {
+              <div class="ring archived-ring" aria-hidden="true">
+                <app-icon name="archive" [size]="26" />
+              </div>
+            } @else {
+              <div class="ring" role="img" [attr.aria-label]="percentText(progress(goal))">
+                <svg viewBox="0 0 56 56" aria-hidden="true">
+                  <circle class="track" cx="28" cy="28" [attr.r]="ringRadius" />
+                  <circle
+                    class="value"
+                    [class.done]="status(goal) === 'completed'"
+                    cx="28"
+                    cy="28"
+                    [attr.r]="ringRadius"
+                    [attr.stroke-dasharray]="ringDash(goal)"
+                  />
+                </svg>
+                <span class="percent num">{{ percentText(progress(goal)) }}</span>
+              </div>
+            }
+            <div class="title">
+              <h2>{{ goal.goalName }}</h2>
+              <span
+                class="badge"
+                [class.brand]="status(goal) === 'active'"
+                [class.income]="status(goal) === 'completed'"
+              >
+                @switch (status(goal)) {
+                  @case ('completed') {
+                    {{ 'goals.statusCompleted' | t }}
+                  }
+                  @case ('archived') {
+                    {{ 'goals.statusArchived' | t }}
+                  }
+                  @default {
+                    {{ 'goals.statusActive' | t }}
+                  }
+                }
+              </span>
+            </div>
+          </header>
+
+          @if (goal.isArchived) {
+            <div class="amounts">
+              <span class="muted">{{ 'goals.target' | t }}</span>
+              <strong
+                class="num fit-value"
+                [style.--chars]="money(goal.targetAmount, goal.currencyCode).length"
+                >{{ money(goal.targetAmount, goal.currencyCode) }}</strong
+              >
+            </div>
+            <p class="muted note">{{ 'goals.archivedNote' | t }}</p>
+          } @else {
+            <div class="amounts">
+              <strong
+                class="num fit-value"
+                [style.--chars]="money(goal.totalSaved, goal.currencyCode).length"
+                >{{ money(goal.totalSaved, goal.currencyCode) }}</strong
+              >
+              <span class="muted num">
+                {{
+                  'goals.totalTarget' | t: { target: money(goal.targetAmount, goal.currencyCode) }
+                }}
+              </span>
+            </div>
+
+            <div class="bar" aria-hidden="true">
+              <span
+                [style.width.%]="progress(goal)"
+                [class.done]="status(goal) === 'completed'"
+              ></span>
+            </div>
+
+            <dl class="meta">
+              <div>
+                <dt>{{ 'goals.remaining' | t }}</dt>
+                <dd class="num">{{ money(goal.remainingAmount, goal.currencyCode) }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'goals.targetDate' | t }}</dt>
+                <dd>
+                  {{ goal.targetDate | localDate: 'medium' }}
+                  @if (!goal.isArchived && status(goal) !== 'completed') {
+                    <small [class.negative]="isOverdue(goal)" class="muted"
+                      >· {{ deadline(goal) }}</small
+                    >
+                  }
+                </dd>
+              </div>
+            </dl>
+          }
+
+          <footer>
+            @if (!goal.isArchived) {
+              <button
+                type="button"
+                class="btn btn-primary"
+                [disabled]="goal.remainingAmount <= 0"
+                (click)="openContribute(goal)"
+              >
+                <app-icon name="plus" [size]="16" /> {{ 'goals.addMoney' | t }}
+              </button>
+            }
+            <button type="button" class="btn btn-ghost" (click)="openDetails(goal)">
+              <app-icon name="list" [size]="16" /> {{ 'goals.details' | t }}
+            </button>
+            <span class="spacer"></span>
+            @if (!goal.isArchived) {
+              <button
+                type="button"
+                class="icon-btn"
+                [attr.aria-label]="'goals.editLabel' | t"
+                (click)="openEdit(goal)"
+              >
+                <app-icon name="edit" [size]="18" />
+              </button>
+              <button
+                type="button"
+                class="icon-btn danger"
+                [attr.aria-label]="'goals.archiveLabel' | t"
+                (click)="archiving.set(goal)"
+              >
+                <app-icon name="archive" [size]="18" />
+              </button>
+            }
+          </footer>
+        </article>
+      }
+    </div>
+  }
+</div>
+
+@if (formOpen()) {
+  <app-modal [title]="(editing() ? 'goals.edit' : 'goals.new') | t" (closed)="formOpen.set(false)">
+    <form [formGroup]="goalForm" (ngSubmit)="saveGoal()" novalidate>
+      @if (formError(); as message) {
+        <div class="alert error form-alert" role="alert">{{ message }}</div>
+      }
+      <div class="form-grid">
+        <div class="field full">
+          <label for="goalName">{{ 'goals.name' | t }}</label>
+          <input
+            id="goalName"
+            type="text"
+            formControlName="goalName"
+            [placeholder]="'goals.namePlaceholder' | t"
+            [class.invalid]="
+              goalForm.controls.goalName.touched && goalForm.controls.goalName.invalid
+            "
+          />
+          @if (goalForm.controls.goalName.touched && goalForm.controls.goalName.invalid) {
+            <span class="error">{{ 'goals.nameError' | t }}</span>
+          }
+        </div>
+        <div class="field">
+          <label for="targetAmount">{{ 'goals.targetAmount' | t }}</label>
+          <app-money-input
+            fieldId="targetAmount"
+            formControlName="targetAmount"
+            [invalid]="
+              goalForm.controls.targetAmount.touched && goalForm.controls.targetAmount.invalid
+            "
+          />
+          @if (goalForm.controls.targetAmount.touched && goalForm.controls.targetAmount.invalid) {
+            <span class="error">{{ 'goals.targetAmountError' | t }}</span>
+          }
+        </div>
+        <div class="field">
+          <label for="targetDate">{{ 'goals.dateLabel' | t }}</label>
+          <app-date-field
+            fieldId="targetDate"
+            formControlName="targetDate"
+            [invalid]="goalForm.controls.targetDate.touched && goalForm.controls.targetDate.invalid"
+          />
+          @if (goalForm.controls.targetDate.touched && goalForm.controls.targetDate.invalid) {
+            <span class="error">{{ 'goals.dateRequired' | t }}</span>
+          }
+        </div>
+        <p class="hint full">{{ 'goals.currencyNote' | t }}</p>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn-ghost" (click)="formOpen.set(false)">
+          {{ 'common.cancel' | t }}
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          @if (saving()) {
+            <span class="spinner"></span>
+          }
+          {{ (editing() ? 'goals.save' : 'goals.create') | t }}
+        </button>
+      </div>
+    </form>
+  </app-modal>
+}
+
+@if (contributing(); as goal) {
+  <app-modal
+    [title]="'goals.contributeTitle' | t: { name: goal.goalName }"
+    (closed)="contributing.set(null)"
+  >
+    <form [formGroup]="contributeForm" (ngSubmit)="saveContribution()" novalidate>
+      @if (contributeError(); as message) {
+        <div class="alert error form-alert" role="alert">{{ message }}</div>
+      }
+      <div class="form-grid">
+        <div class="field full">
+          <label for="contributeAmount">{{ 'goals.amount' | t }}</label>
+          <app-money-input
+            fieldId="contributeAmount"
+            formControlName="amount"
+            [invalid]="
+              contributeForm.controls.amount.touched && contributeForm.controls.amount.invalid
+            "
+          />
+          <span class="hint">{{
+            'goals.maxContribution' | t: { amount: money(goal.remainingAmount, goal.currencyCode) }
+          }}</span>
+        </div>
+        <div class="field full">
+          <label for="holdingAccount">{{ 'goals.holdingAccount' | t }}</label>
+          <select
+            id="holdingAccount"
+            formControlName="accountId"
+            [class.invalid]="
+              contributeForm.controls.accountId.touched && contributeForm.controls.accountId.invalid
+            "
+          >
+            <option value="">{{ 'goals.selectAccount' | t }}</option>
+            @for (account of accounts(); track account.id) {
+              <option [value]="account.id">{{ account.accountName }}</option>
+            }
+          </select>
+          <span class="hint">{{ 'goals.holdingHint' | t }}</span>
+        </div>
+
+        <label class="check full">
+          <input
+            type="checkbox"
+            [checked]="moveFromAnother()"
+            (change)="toggleMove($any($event.target).checked)"
+          />
+          <span>{{ 'goals.moveFromAnother' | t }}</span>
+        </label>
+
+        @if (moveFromAnother()) {
+          <div class="field full">
+            <label for="sourceAccount">{{ 'goals.sourceAccount' | t }}</label>
+            <select id="sourceAccount" formControlName="sourceAccountId">
+              <option value="">{{ 'goals.selectAccount' | t }}</option>
+              @for (account of sourceChoices(); track account.id) {
+                <option [value]="account.id">{{ account.accountName }}</option>
+              }
+            </select>
+            <span class="hint">{{ 'goals.sourceHint' | t }}</span>
+          </div>
+        }
+
+        <div class="field full">
+          <label for="contributeDate">{{ 'goals.date' | t }}</label>
+          <app-date-field fieldId="contributeDate" formControlName="date" />
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn-ghost" (click)="contributing.set(null)">
+          {{ 'common.cancel' | t }}
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="contributeSaving()">
+          @if (contributeSaving()) {
+            <span class="spinner"></span>
+          }
+          {{ 'goals.contribute' | t }}
+        </button>
+      </div>
+    </form>
+  </app-modal>
+}
+
+@if (detailsGoal(); as goal) {
+  @if (!releasing()) {
+    <app-modal
+      [title]="'goals.detailsTitle' | t: { name: goal.goalName }"
+      (closed)="detailsGoal.set(null)"
+    >
+      @if (contributionsLoading() && contributions().length === 0) {
+        <div class="skeleton" style="height: 120px"></div>
+      } @else if (contributions().length === 0) {
+        <p class="muted">{{ 'goals.noContributions' | t }}</p>
+      } @else {
+        <ul class="contributions">
+          @for (contribution of contributions(); track contribution.id) {
+            <li>
+              <div class="top">
+                <strong class="num">{{ money(contribution.amount, contribution.currency) }}</strong>
+                <span class="muted">{{ contribution.contributionDate | localDate: 'medium' }}</span>
+              </div>
+              <div class="sub muted">
+                {{ 'goals.heldIn' | t: { account: accountName(contribution.accountId) } }}
+                ·
+                @if (contribution.remainingAmount > 0) {
+                  {{
+                    'goals.contributionStill'
+                      | t: { amount: money(contribution.remainingAmount, contribution.currency) }
+                  }}
+                } @else {
+                  {{ 'goals.contributionDone' | t }}
+                }
+              </div>
+              @for (release of contribution.release; track release.id) {
+                <div class="release muted">
+                  <app-icon name="undo" [size]="14" />
+                  {{
+                    'goals.releasedOn'
+                      | t
+                        : {
+                            amount: money(release.releaseAmount, contribution.currency),
+                            date: (release.releaseDate | localDate: 'medium'),
+                          }
+                  }}
+                </div>
+              }
+              @if (contribution.remainingAmount > 0 && !goal.isArchived) {
+                <button
+                  type="button"
+                  class="btn btn-ghost small"
+                  (click)="openRelease(contribution)"
+                >
+                  <app-icon name="undo" [size]="14" /> {{ 'goals.release' | t }}
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </app-modal>
+  }
+}
+
+@if (releasing(); as contribution) {
+  <app-modal [title]="'goals.releaseTitle' | t" (closed)="closeRelease()">
+    <form [formGroup]="releaseForm" (ngSubmit)="saveRelease()" novalidate>
+      <p class="muted info">{{ 'goals.releaseInfo' | t }}</p>
+      @if (releaseError(); as message) {
+        <div class="alert error form-alert" role="alert">{{ message }}</div>
+      }
+      <div class="form-grid">
+        <div class="field full">
+          <label for="releaseAmount">{{ 'goals.releaseAmount' | t }}</label>
+          <app-money-input
+            fieldId="releaseAmount"
+            formControlName="amount"
+            [invalid]="releaseForm.controls.amount.touched && releaseForm.controls.amount.invalid"
+          />
+          <span class="hint">{{
+            'goals.releaseMax'
+              | t: { amount: money(contribution.remainingAmount, contribution.currency) }
+          }}</span>
+        </div>
+        <div class="field full">
+          <label for="releaseDate">{{ 'goals.date' | t }}</label>
+          <app-date-field fieldId="releaseDate" formControlName="date" />
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn-ghost" (click)="closeRelease()">
+          {{ 'common.cancel' | t }}
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="releaseSaving()">
+          @if (releaseSaving()) {
+            <span class="spinner"></span>
+          }
+          {{ 'goals.releaseSubmit' | t }}
+        </button>
+      </div>
+    </form>
+  </app-modal>
+}
+
+@if (archiving(); as goal) {
+  <app-confirm-dialog
+    [title]="'goals.archiveTitle' | t"
+    [message]="'goals.archiveMessage' | t: { name: goal.goalName }"
+    [confirmLabel]="'goals.archiveConfirm' | t"
+    [busy]="archivingBusy()"
+    (confirmed)="confirmArchive()"
+    (cancelled)="archiving.set(null)"
+  />
+}

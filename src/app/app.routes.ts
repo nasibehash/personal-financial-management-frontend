@@ -1,71 +1,55 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/auth.guard';
-import { Shell } from './layout/shell';
 
 export const routes: Routes = [
   {
     path: 'login',
-    title: 'ورود',
     canActivate: [guestGuard],
-    loadComponent: () => import('./features/auth/login-page').then((m) => m.LoginPage),
+    title: 'title.login',
+    loadComponent: () => import('./features/auth/login').then((m) => m.Login),
   },
   {
     path: 'register',
-    title: 'ثبت‌نام',
     canActivate: [guestGuard],
-    loadComponent: () => import('./features/auth/register-page').then((m) => m.RegisterPage),
+    title: 'title.register',
+    loadComponent: () => import('./features/auth/register').then((m) => m.Register),
   },
   {
     path: '',
-    component: Shell,
     canActivate: [authGuard],
+    loadComponent: () => import('./layout/shell').then((m) => m.Shell),
     children: [
+      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       {
-        path: '',
-        pathMatch: 'full',
-        title: 'داشبورد',
-        loadComponent: () =>
-          import('./features/dashboard/dashboard-page').then((m) => m.DashboardPage),
+        path: 'dashboard',
+        title: 'title.dashboard',
+        loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
       },
       {
         path: 'accounts',
-        title: 'حساب‌ها',
-        loadComponent: () =>
-          import('./features/accounts/accounts-page').then((m) => m.AccountsPage),
-      },
-      {
-        path: 'categories',
-        title: 'دسته‌بندی‌ها',
-        loadComponent: () =>
-          import('./features/categories/categories-page').then((m) => m.CategoriesPage),
+        title: 'title.accounts',
+        loadComponent: () => import('./features/accounts/accounts').then((m) => m.Accounts),
       },
       {
         path: 'transactions',
-        title: 'تراکنش‌ها',
+        title: 'title.transactions',
         loadComponent: () =>
-          import('./features/transactions/transactions-page').then((m) => m.TransactionsPage),
-      },
-      {
-        path: 'reports',
-        title: 'گزارش‌ها',
-        loadComponent: () => import('./features/reports/reports-page').then((m) => m.ReportsPage),
+          import('./features/transactions/transactions').then((m) => m.Transactions),
       },
       {
         path: 'goals',
-        title: 'اهداف',
-        loadComponent: () => import('./features/goals/goals-page').then((m) => m.GoalsPage),
+        title: 'title.goals',
+        loadComponent: () => import('./features/goals/goals').then((m) => m.Goals),
       },
       {
-        path: 'assistant',
-        title: 'دستیار هوشمند',
-        loadComponent: () =>
-          import('./features/assistant/assistant-page').then((m) => m.AssistantPage),
+        path: 'reports',
+        title: 'title.reports',
+        loadComponent: () => import('./features/reports/reports').then((m) => m.Reports),
       },
       {
-        path: 'goals/:id',
-        title: 'جزئیات هدف',
-        loadComponent: () =>
-          import('./features/goals/goal-detail-page').then((m) => m.GoalDetailPage),
+        path: 'categories',
+        title: 'title.categories',
+        loadComponent: () => import('./features/categories/categories').then((m) => m.Categories),
       },
     ],
   },

@@ -1,0 +1,56 @@
+<div class="auth">
+  <app-auth-hero />
+  <section class="panel">
+    <div class="lang"><app-lang-switch /></div>
+    <div class="form-card">
+      <app-auth-logo />
+      <div>
+        <h1>{{ 'login.title' | t }}</h1>
+        <p class="muted">{{ 'login.subtitle' | t }}</p>
+      </div>
+
+      @if (error(); as message) {
+        <div class="alert error" role="alert">{{ message }}</div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="field">
+          <label for="userName">{{ 'auth.userName' | t }}</label>
+          <input
+            id="userName"
+            type="text"
+            formControlName="userName"
+            autocomplete="username"
+            [class.invalid]="form.controls.userName.touched && form.controls.userName.invalid"
+          />
+          @if (form.controls.userName.touched && form.controls.userName.invalid) {
+            <span class="error">{{ 'login.userNameRequired' | t }}</span>
+          }
+        </div>
+        <div class="field">
+          <label for="password">{{ 'auth.password' | t }}</label>
+          <input
+            id="password"
+            type="password"
+            formControlName="password"
+            autocomplete="current-password"
+            [class.invalid]="form.controls.password.touched && form.controls.password.invalid"
+          />
+          @if (form.controls.password.touched && form.controls.password.invalid) {
+            <span class="error">{{ 'login.passwordRequired' | t }}</span>
+          }
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" [disabled]="submitting()">
+          @if (submitting()) {
+            <span class="spinner"></span>
+          }
+          {{ 'login.submit' | t }}
+        </button>
+      </form>
+
+      <p class="alt">
+        {{ 'login.noAccount' | t }} <a routerLink="/register">{{ 'login.createAccount' | t }}</a>
+      </p>
+    </div>
+  </section>
+</div>

@@ -1,4 +1,6 @@
-import { Component, Injectable, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injectable, inject, signal } from '@angular/core';
+import { TranslatePipe } from '../core/i18n/translate.pipe';
+import { Icon } from './icon';
 
 export interface Toast {
   id: number;
@@ -8,72 +10,93 @@ export interface Toast {
 
 @Injectable({ providedIn: 'root' })
 export class ToastService {
-  readonly toasts = signal<Toast[]>([]);
   private nextId = 0;
+  readonly toasts = signal<Toast[]>([]);
 
   success(message: string): void {
-    this.push('success', message, 4000);
+    this.push('success', message);
   }
 
   error(message: string): void {
-    this.push('error', message, 8000);
+    this.push('error', message);
   }
 
   dismiss(id: number): void {
-    this.toasts.update((list) => list.filter((t) => t.id !== id));
+    this.toasts.update((list) => list.filter((toast) => toast.id !== id));
   }
 
-  private push(kind: Toast['kind'], message: string, ms: number): void {
-    const id = ++this.nextId;
+  private push(kind: Toast['kind'], message: string): void {
+    const id = this.nextId++;
     this.toasts.update((list) => [...list, { id, kind, message }]);
-    setTimeout(() => this.dismiss(id), ms);
+    setTimeout(() => this.dismiss(id), 4500);
   }
 }
 
 @Component({
   selector: 'app-toast-host',
+  imports: [Icon, TranslatePipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="toasts" aria-live="polite">
+    <div class="host" aria-live="polite">
       @for (toast of service.toasts(); track toast.id) {
-        <div
-          class="toast alert"
-          [class.alert-error]="toast.kind === 'error'"
-          [class.alert-success]="toast.kind === 'success'"
-        >
+        <div class="toast" [class.error]="toast.kind === 'error'" role="status">
+          <app-icon [name]="toast.kind === 'success' ? 'check' : 'alert'" [size]="18" />
           <span>{{ toast.message }}</span>
-          <button type="button" class="close" aria-label="بستن" (click)="service.dismiss(toast.id)">
-            ✕
+          <button
+            type="button"
+            class="close"
+            [attr.aria-label]="'common.close' | t"
+            (click)="service.dismiss(toast.id)"
+          >
+            <app-icon name="x" [size]="16" />
           </button>
         </div>
       }
     </div>
   `,
   styles: `
-    .toasts {
+    .host {
       position: fixed;
-      inset-block-end: 1rem;
-      inset-inline: 1rem;
-      display: grid;
-      gap: 0.5rem;
-      justify-items: center;
-      pointer-events: none;
-      z-index: 50;
+      inset-inline-end: 16px;
+      bottom: 16px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: min(380px, calc(100vw - 32px));
     }
     .toast {
-      pointer-events: auto;
       display: flex;
-      gap: 0.75rem;
       align-items: center;
-      max-inline-size: min(34rem, 100%);
-      box-shadow: var(--shadow);
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--surface);
       border: 1px solid var(--border);
+      border-inline-start: 4px solid var(--income);
+      box-shadow: var(--shadow-lg);
+      animation: slide 0.2s ease both;
+      span {
+        flex: 1;
+        font-size: 0.9rem;
+      }
+      &.error {
+        border-inline-start-color: var(--expense);
+      }
     }
     .close {
-      font: inherit;
-      background: none;
+      display: grid;
+      place-items: center;
       border: 0;
-      color: inherit;
+      background: transparent;
+      color: var(--text-3);
       cursor: pointer;
+    }
+    @keyframes slide {
+      from {
+        opacity: 0;
+        transform: translateX(calc(16px * var(--dir, 1)));
+      }
     }
   `,
 })

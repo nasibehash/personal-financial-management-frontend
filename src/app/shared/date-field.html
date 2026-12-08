@@ -1,0 +1,81 @@
+@if (usePicker()) {
+  <button
+    type="button"
+    class="control"
+    [id]="fieldId()"
+    [class.invalid]="invalid()"
+    [attr.aria-expanded]="open()"
+    aria-haspopup="dialog"
+    (click)="toggle()"
+  >
+    <span [class.placeholder]="!display()">{{ display() || ('date.select' | t) }}</span>
+    <app-icon name="calendar" [size]="18" />
+  </button>
+
+  @if (open()) {
+    <div
+      class="popover"
+      role="dialog"
+      [attr.aria-label]="title()"
+      [style.top.px]="position().top"
+      [style.left.px]="position().left"
+    >
+      <header>
+        <button
+          type="button"
+          class="icon-btn"
+          [attr.aria-label]="'date.prevMonth' | t"
+          (click)="shift(-1)"
+        >
+          <app-icon name="right" />
+        </button>
+        <strong>{{ title() }}</strong>
+        <button
+          type="button"
+          class="icon-btn"
+          [attr.aria-label]="'date.nextMonth' | t"
+          (click)="shift(1)"
+        >
+          <app-icon name="left" />
+        </button>
+      </header>
+
+      <div class="grid-days" role="grid">
+        @for (weekday of weekdays(); track $index) {
+          <span class="weekday">{{ weekday }}</span>
+        }
+        @for (cell of cells(); track $index) {
+          @if (cell; as day) {
+            <button
+              type="button"
+              class="day"
+              [class.today]="day.today"
+              [class.selected]="day.selected"
+              [attr.aria-pressed]="day.selected"
+              (click)="pick(day.iso)"
+            >
+              {{ i18n.plain(day.day) }}
+            </button>
+          } @else {
+            <span></span>
+          }
+        }
+      </div>
+
+      <footer>
+        <button type="button" class="link" (click)="today()">{{ 'date.today' | t }}</button>
+        @if (clearable() && value()) {
+          <button type="button" class="link muted" (click)="clear()">{{ 'date.clear' | t }}</button>
+        }
+      </footer>
+    </div>
+  }
+} @else {
+  <input
+    type="date"
+    [id]="fieldId()"
+    [value]="value()"
+    [class.invalid]="invalid()"
+    (change)="onNativeChange($event)"
+  />
+}

@@ -1,84 +1,53 @@
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AuthStore } from './auth-store';
+import { provideRouter } from '@angular/router';
+import { describe, expect, it } from 'vitest';
 import { authInterceptor } from './auth.interceptor';
-import { authResponse } from './testing';
+import { AuthService } from './auth.service';
 
 describe('authInterceptor', () => {
-  beforeEach(() => localStorage.clear());
-
-  const setup = async (signedIn: boolean) => {
+  function setup() {
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([]),
         provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
-        provideRouter([]),
       ],
     });
-    const store = TestBed.inject(AuthStore);
-    const http = TestBed.inject(HttpTestingController);
-    if (signedIn) {
-      const done = store.login({ email: 'a@b.c', password: 'x' });
-      http.expectOne('/api/auth/login').flush(authResponse());
-      await done;
-    }
-    return { store, http, client: TestBed.inject(HttpClient), router: TestBed.inject(Router) };
-  };
+    return {
+      http: TestBed.inject(HttpClient),
+      backend: TestBed.inject(HttpTestingController),
+      auth: TestBed.inject(AuthService),
+    };
+  }
 
-  it('sends the token with API calls', async () => {
-    const { client, http } = await setup(true);
+  it('attaches the bearer token to protected requests', () => {
+    const { http, backend, auth } = setup();
+    auth.login('demo', 'secret').subscribe();
+    backend
+      .expectOne('/api/auth/login')
+      .flush({ accessToken: 'abc', tokenType: 'Bearer', expiresIn: 60 });
 
-    client.get('/api/accounts').subscribe();
-
-    expect(http.expectOne('/api/accounts').request.headers.get('Authorization')).toBe(
-      'Bearer jwt-token',
-    );
+    http.get('/api/accounts').subscribe();
+    const request = backend.expectOne('/api/accounts');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer abc');
+    request.flush([]);
   });
 
-  it('sends nothing when signed out, to other hosts or for the login calls', async () => {
-    const { client, http } = await setup(false);
-    client.get('/api/accounts').subscribe({ error: () => undefined });
-    expect(http.expectOne('/api/accounts').request.headers.has('Authorization')).toBe(false);
+  it('refreshes once and retries after a 401', () => {
+    const { http, backend } = setup();
+    let result: unknown;
+    http.get('/api/accounts').subscribe((value) => (result = value));
 
-    TestBed.resetTestingModule();
-    const signedIn = await setup(true);
-    signedIn.client.get('https://example.com/data').subscribe();
-    expect(
-      signedIn.http.expectOne('https://example.com/data').request.headers.has('Authorization'),
-    ).toBe(false);
-    signedIn.client.post('/api/auth/login', {}).subscribe({ error: () => undefined });
-    expect(signedIn.http.expectOne('/api/auth/login').request.headers.has('Authorization')).toBe(
-      false,
-    );
-  });
+    backend.expectOne('/api/accounts').flush(null, { status: 401, statusText: 'Unauthorized' });
+    backend
+      .expectOne('/api/auth/refresh')
+      .flush({ accessToken: 'fresh', tokenType: 'Bearer', expiresIn: 60 });
 
-  it('signs the user out and returns to login when the API answers 401', async () => {
-    const { client, http, store, router } = await setup(true);
-    vi.spyOn(router, 'url', 'get').mockReturnValue('/transactions');
-    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
-    let failed = false;
-
-    client.get('/api/transactions').subscribe({ error: () => (failed = true) });
-    http.expectOne('/api/transactions').flush({}, { status: 401, statusText: 'Unauthorized' });
-
-    expect(failed).toBe(true);
-    expect(store.isAuthenticated()).toBe(false);
-    expect(navigate).toHaveBeenCalledWith(['/login'], {
-      queryParams: { returnUrl: '/transactions' },
-    });
-  });
-
-  it('does not sign out for a wrong password on the login call or for other errors', async () => {
-    const { client, http, store } = await setup(true);
-
-    client.post('/api/auth/login', {}).subscribe({ error: () => undefined });
-    http.expectOne('/api/auth/login').flush({}, { status: 401, statusText: 'Unauthorized' });
-    client.get('/api/accounts').subscribe({ error: () => undefined });
-    http.expectOne('/api/accounts').flush({}, { status: 500, statusText: 'Server Error' });
-
-    expect(store.isAuthenticated()).toBe(true);
+    const retry = backend.expectOne('/api/accounts');
+    expect(retry.request.headers.get('Authorization')).toBe('Bearer fresh');
+    retry.flush([{ id: '1' }]);
+    expect(result).toEqual([{ id: '1' }]);
   });
 });

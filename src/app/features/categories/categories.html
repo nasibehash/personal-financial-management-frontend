@@ -1,0 +1,164 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>{{ 'categories.title' | t }}</h1>
+      <p class="muted">{{ 'categories.subtitle' | t }}</p>
+    </div>
+    <button type="button" class="btn btn-primary" (click)="openCreate()">
+      <app-icon name="plus" [size]="18" /> {{ 'categories.new' | t }}
+    </button>
+  </div>
+
+  <div class="segmented" role="tablist" [attr.aria-label]="'categories.typeLabel' | t">
+    <button
+      type="button"
+      role="tab"
+      [class.active]="tab() === 'Expense'"
+      [attr.aria-selected]="tab() === 'Expense'"
+      (click)="tab.set('Expense')"
+    >
+      {{ 'categories.expense' | t }}
+    </button>
+    <button
+      type="button"
+      role="tab"
+      [class.active]="tab() === 'Income'"
+      [attr.aria-selected]="tab() === 'Income'"
+      (click)="tab.set('Income')"
+    >
+      {{ 'categories.income' | t }}
+    </button>
+  </div>
+
+  @if (loadError(); as message) {
+    <div class="alert error" role="alert">{{ message }}</div>
+  }
+
+  @if (loading()) {
+    <div class="grid grid-4">
+      @for (n of [1, 2, 3, 4]; track n) {
+        <div class="skeleton" style="height: 96px"></div>
+      }
+    </div>
+  } @else if (visible().length === 0 && !loadError()) {
+    <div class="card">
+      <app-empty-state
+        icon="tag"
+        [title]="(tab() === 'Expense' ? 'categories.emptyExpense' : 'categories.emptyIncome') | t"
+        [message]="'categories.emptyText' | t"
+      >
+        <button type="button" class="btn btn-primary" (click)="openCreate()">
+          <app-icon name="plus" [size]="18" /> {{ 'categories.add' | t }}
+        </button>
+      </app-empty-state>
+    </div>
+  } @else {
+    <div class="grid grid-4">
+      @for (category of visible(); track category.id) {
+        <article class="card category">
+          <span class="dot" [class.income]="category.categoryType === 'Income'">
+            <app-icon
+              [name]="category.categoryType === 'Income' ? 'arrow-down' : 'arrow-up'"
+              [size]="18"
+            />
+          </span>
+          <div class="info">
+            <h2>{{ category.categoryName }}</h2>
+            <p class="muted">{{ category.description || ('common.noDescription' | t) }}</p>
+          </div>
+          @if (category.isDefault) {
+            <span class="badge brand">{{ 'common.default' | t }}</span>
+          } @else {
+            <div class="row-actions">
+              <button
+                type="button"
+                class="icon-btn"
+                [attr.aria-label]="'categories.editLabel' | t"
+                (click)="openEdit(category)"
+              >
+                <app-icon name="edit" [size]="18" />
+              </button>
+              <button
+                type="button"
+                class="icon-btn danger"
+                [attr.aria-label]="'categories.deleteLabel' | t"
+                (click)="deleting.set(category)"
+              >
+                <app-icon name="trash" [size]="18" />
+              </button>
+            </div>
+          }
+        </article>
+      }
+    </div>
+  }
+</div>
+
+@if (formOpen()) {
+  <app-modal
+    [title]="(editing() ? 'categories.edit' : 'categories.new') | t"
+    (closed)="formOpen.set(false)"
+  >
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      @if (formError(); as message) {
+        <div class="alert error form-alert" role="alert">{{ message }}</div>
+      }
+      <div class="form-grid">
+        <div class="field full">
+          <label for="categoryName">{{ 'categories.name' | t }}</label>
+          <input
+            id="categoryName"
+            type="text"
+            formControlName="categoryName"
+            [placeholder]="'categories.namePlaceholder' | t"
+            [class.invalid]="
+              form.controls.categoryName.touched && form.controls.categoryName.invalid
+            "
+          />
+          @if (form.controls.categoryName.touched && form.controls.categoryName.invalid) {
+            <span class="error">{{ 'categories.nameError' | t }}</span>
+          }
+        </div>
+        <div class="field full">
+          <label for="categoryType">{{ 'categories.type' | t }}</label>
+          <select id="categoryType" formControlName="categoryType">
+            <option value="Expense">{{ 'categories.expense' | t }}</option>
+            <option value="Income">{{ 'categories.income' | t }}</option>
+          </select>
+          @if (editing()) {
+            <span class="hint">{{ 'categories.typeLocked' | t }}</span>
+          }
+        </div>
+        <div class="field full">
+          <label for="description"
+            >{{ 'categories.description' | t }}
+            <span class="muted">{{ 'common.optional' | t }}</span></label
+          >
+          <textarea id="description" rows="3" formControlName="description"></textarea>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn-ghost" (click)="formOpen.set(false)">
+          {{ 'common.cancel' | t }}
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          @if (saving()) {
+            <span class="spinner"></span>
+          }
+          {{ (editing() ? 'categories.save' : 'categories.create') | t }}
+        </button>
+      </div>
+    </form>
+  </app-modal>
+}
+
+@if (deleting(); as category) {
+  <app-confirm-dialog
+    [title]="'categories.deleteTitle' | t"
+    [message]="'categories.deleteMessage' | t: { name: category.categoryName }"
+    [confirmLabel]="'common.delete' | t"
+    [busy]="deletingBusy()"
+    (confirmed)="confirmDelete()"
+    (cancelled)="deleting.set(null)"
+  />
+}

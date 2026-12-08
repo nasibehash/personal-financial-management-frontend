@@ -1,0 +1,298 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>{{ 'reports.title' | t }}</h1>
+      <p class="muted">{{ 'reports.subtitle' | t }}</p>
+    </div>
+  </div>
+
+  <form class="card range" [formGroup]="range" (ngSubmit)="applyRange()">
+    <div class="presets" role="group" [attr.aria-label]="'reports.presets' | t">
+      @for (item of presets; track item) {
+        <button
+          type="button"
+          class="chip"
+          [class.active]="preset() === item"
+          [attr.aria-pressed]="preset() === item"
+          (click)="selectPreset(item)"
+        >
+          {{ 'reports.' + item | t }}
+        </button>
+      }
+    </div>
+    <div class="dates">
+      <div class="field">
+        <label for="reportFrom">{{ 'reports.from' | t }}</label>
+        <app-date-field fieldId="reportFrom" formControlName="from" (picked)="applyRange()" />
+      </div>
+      <div class="field">
+        <label for="reportTo">{{ 'reports.to' | t }}</label>
+        <app-date-field fieldId="reportTo" formControlName="to" (picked)="applyRange()" />
+      </div>
+    </div>
+    @if (rangeError(); as message) {
+      <div class="alert error" role="alert">{{ message }}</div>
+    }
+  </form>
+
+  @if (summaryError(); as message) {
+    <div class="alert error" role="alert">
+      {{ message }}
+      <button type="button" class="btn btn-ghost retry" (click)="loadRange()">
+        {{ 'common.retry' | t }}
+      </button>
+    </div>
+  }
+
+  @if (summaryLoading() && !summary()) {
+    <div class="grid stats">
+      @for (n of [1, 2, 3]; track n) {
+        <div class="skeleton" style="height: 112px"></div>
+      }
+    </div>
+  } @else if (summary(); as data) {
+    <div class="grid stats" [class.dim]="summaryLoading()">
+      <article class="card stat fit-host">
+        <span class="label"
+          ><i class="pill income"><app-icon name="arrow-down" [size]="14" /></i>
+          {{ 'reports.income' | t }}</span
+        >
+        <strong class="num fit-value positive" [style.--chars]="money(data.totalIncome).length">{{
+          money(data.totalIncome)
+        }}</strong>
+      </article>
+      <article class="card stat fit-host">
+        <span class="label"
+          ><i class="pill expense"><app-icon name="arrow-up" [size]="14" /></i>
+          {{ 'reports.expenses' | t }}</span
+        >
+        <strong class="num fit-value negative" [style.--chars]="money(data.totalExpense).length">{{
+          money(data.totalExpense)
+        }}</strong>
+      </article>
+      <article class="card stat fit-host">
+        <span class="label"
+          ><i class="pill brand"><app-icon name="trend" [size]="14" /></i>
+          {{ 'reports.net' | t }}</span
+        >
+        <strong
+          class="num fit-value"
+          [class.positive]="data.newBalance > 0"
+          [class.negative]="data.newBalance < 0"
+          [style.--chars]="money(data.newBalance).length"
+          >{{ money(data.newBalance) }}</strong
+        >
+        <small class="muted">{{ 'reports.netHint' | t }}</small>
+      </article>
+    </div>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>{{ 'reports.compare' | t }}</h2>
+      </div>
+      <div class="compare">
+        <div class="row">
+          <span class="muted">{{ 'reports.income' | t }}</span>
+          <div class="track">
+            <span class="fill income" [style.width.%]="comparison().income"></span>
+          </div>
+        </div>
+        <div class="row">
+          <span class="muted">{{ 'reports.expenses' | t }}</span>
+          <div class="track">
+            <span class="fill expense" [style.width.%]="comparison().expense"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+  }
+
+  <section class="card">
+    <div class="card-head">
+      <h2>{{ 'reports.categories' | t }}</h2>
+      <div class="segmented" role="tablist" [attr.aria-label]="'reports.kindLabel' | t">
+        <button
+          type="button"
+          role="tab"
+          [class.active]="kind() === 'Expense'"
+          [attr.aria-selected]="kind() === 'Expense'"
+          (click)="kind.set('Expense')"
+        >
+          {{ 'reports.tabExpense' | t }}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          [class.active]="kind() === 'Income'"
+          [attr.aria-selected]="kind() === 'Income'"
+          (click)="kind.set('Income')"
+        >
+          {{ 'reports.tabIncome' | t }}
+        </button>
+      </div>
+    </div>
+
+    @if (breakdownError(); as message) {
+      <div class="alert error" role="alert">
+        {{ message }}
+        <button type="button" class="btn btn-ghost retry" (click)="loadRange()">
+          {{ 'common.retry' | t }}
+        </button>
+      </div>
+    }
+
+    @if (breakdownLoading() && breakdown().length === 0) {
+      <div class="skeleton" style="height: 200px"></div>
+    } @else if (slices().length === 0) {
+      <app-empty-state
+        icon="tag"
+        [title]="(kind() === 'Expense' ? 'reports.noExpense' : 'reports.noIncome') | t"
+        message=""
+      />
+    } @else {
+      <div class="breakdown" [class.dim]="breakdownLoading()">
+        <svg viewBox="0 0 120 120" role="img" [attr.aria-label]="'reports.categories' | t">
+          <circle cx="60" cy="60" r="52" fill="none" stroke="var(--surface-2)" stroke-width="14" />
+          @for (slice of slices(); track slice.id) {
+            <circle
+              cx="60"
+              cy="60"
+              r="52"
+              fill="none"
+              stroke-width="14"
+              transform="rotate(-90 60 60)"
+              [attr.stroke]="slice.color"
+              [attr.stroke-dasharray]="slice.dash"
+              [attr.stroke-dashoffset]="slice.offset"
+            />
+          }
+          <text x="60" y="56" text-anchor="middle" class="t1">{{ 'reports.total' | t }}</text>
+          <text x="60" y="72" text-anchor="middle" class="t2">{{ money(breakdownTotal()) }}</text>
+        </svg>
+        <ul class="legend">
+          @for (slice of slices(); track slice.id) {
+            <li>
+              <i [style.background]="slice.color"></i>
+              <span class="name">{{ slice.label }}</span>
+              <span class="num muted">{{ percent(slice.percent) }}</span>
+              <strong class="num">{{ money(slice.value) }}</strong>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>{{ 'reports.monthly' | t }}</h2>
+      <div class="years">
+        <button
+          type="button"
+          class="icon-btn"
+          [attr.aria-label]="'reports.prevYear' | t"
+          (click)="shiftYear(-1)"
+        >
+          <app-icon [name]="i18n.isRtl() ? 'right' : 'left'" />
+        </button>
+        <strong class="num">{{ i18n.plain(year()) }}</strong>
+        <button
+          type="button"
+          class="icon-btn"
+          [attr.aria-label]="'reports.nextYear' | t"
+          (click)="shiftYear(1)"
+        >
+          <app-icon [name]="i18n.isRtl() ? 'left' : 'right'" />
+        </button>
+      </div>
+    </div>
+
+    @if (monthlyError(); as message) {
+      <div class="alert error" role="alert">
+        {{ message }}
+        <button type="button" class="btn btn-ghost retry" (click)="loadMonthly()">
+          {{ 'common.retry' | t }}
+        </button>
+      </div>
+    }
+
+    @if (monthlyLoading() && monthly().length === 0) {
+      <div class="skeleton" style="height: 260px"></div>
+    } @else if (!hasMonthlyData()) {
+      <app-empty-state icon="chart" [title]="'reports.noMonthly' | t" message="" />
+    } @else {
+      <div class="chart" dir="ltr" [class.dim]="monthlyLoading()">
+        <svg
+          [attr.viewBox]="'0 0 ' + chart.width + ' ' + chart.height"
+          role="img"
+          [attr.aria-label]="'reports.chartLabel' | t"
+        >
+          @for (tick of ticks(); track $index) {
+            <line
+              class="grid-line"
+              [attr.x1]="chart.left"
+              [attr.x2]="chart.width - 8"
+              [attr.y1]="tick.y"
+              [attr.y2]="tick.y"
+            />
+            <text class="axis" [attr.x]="chart.left - 8" [attr.y]="tick.y + 4" text-anchor="end">
+              {{ compact(tick.value) }}
+            </text>
+          }
+          @for (bar of bars(); track $index) {
+            <rect
+              [class]="'bar ' + bar.kind"
+              [attr.x]="bar.x"
+              [attr.y]="bar.y"
+              width="16"
+              [attr.height]="bar.height"
+              rx="3"
+            >
+              <title>{{ bar.title }}</title>
+            </rect>
+          }
+          @for (row of rows(); track row.month) {
+            <text
+              class="axis"
+              [attr.x]="monthX(row.month)"
+              [attr.y]="chart.height - 8"
+              text-anchor="middle"
+            >
+              {{ monthName(row.month) }}
+            </text>
+          }
+        </svg>
+      </div>
+      <div class="legend-row">
+        <span><i class="dot income"></i> {{ 'reports.income' | t }}</span>
+        <span><i class="dot expense"></i> {{ 'reports.expenses' | t }}</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>{{ 'reports.month' | t }}</th>
+              <th class="right">{{ 'reports.income' | t }}</th>
+              <th class="right">{{ 'reports.expenses' | t }}</th>
+              <th class="right">{{ 'reports.net' | t }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.month) {
+              <tr>
+                <td>{{ monthName(row.month, 'long') }}</td>
+                <td class="right num positive">{{ money(row.income) }}</td>
+                <td class="right num negative">{{ money(row.expense) }}</td>
+                <td class="right num" [class.positive]="row.net > 0" [class.negative]="row.net < 0">
+                  {{ money(row.net) }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="muted note">{{ 'reports.monthsNote' | t }}</p>
+    }
+  </section>
+</div>

@@ -1,71 +1,86 @@
-import { AfterViewInit, Component, ElementRef, input, output, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, input, output } from '@angular/core';
+import { TranslatePipe } from '../core/i18n/translate.pipe';
+import { Icon } from './icon';
 
-let nextId = 0;
-
-/**
- * A modal dialog built on the native <dialog>. It opens as soon as it is created, so show it with
- * `@if (open()) { <app-modal ...> }` and destroy it in the (closed) handler; its content then starts fresh every time.
- */
 @Component({
   selector: 'app-modal',
+  imports: [Icon, TranslatePipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <dialog
-      #dialog
-      [attr.aria-labelledby]="titleId"
-      (close)="closed.emit()"
-      (click)="onBackdropClick($event)"
-    >
-      <header>
-        <h2 [id]="titleId">{{ title() }}</h2>
-        <button type="button" class="btn btn-ghost btn-sm" aria-label="بستن" (click)="close()">
-          ✕
-        </button>
-      </header>
-      <ng-content />
-    </dialog>
+    <div class="backdrop" (click)="closed.emit()">
+      <section
+        class="dialog"
+        role="dialog"
+        aria-modal="true"
+        [attr.aria-label]="title()"
+        (click)="$event.stopPropagation()"
+      >
+        <header>
+          <h2>{{ title() }}</h2>
+          <button
+            type="button"
+            class="icon-btn"
+            [attr.aria-label]="'common.close' | t"
+            (click)="closed.emit()"
+          >
+            <app-icon name="x" />
+          </button>
+        </header>
+        <div class="body"><ng-content /></div>
+      </section>
+    </div>
   `,
   styles: `
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      background: rgb(13 15 26 / 55%);
+      backdrop-filter: blur(4px);
+      animation: fade 0.15s ease backwards;
+    }
+    .dialog {
+      width: min(560px, 100%);
+      max-height: calc(100dvh - 32px);
+      overflow: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: var(--shadow-lg);
+      animation: pop 0.18s ease backwards;
+    }
     header {
       display: flex;
+      align-items: center;
       justify-content: space-between;
-      align-items: flex-start;
-      gap: 1rem;
+      padding-block: 18px 0;
+      padding-inline: 24px 20px;
     }
-    dialog {
-      max-block-size: calc(100dvh - 2rem);
-      overflow-y: auto;
+    .body {
+      padding: 20px 24px 24px;
+    }
+    @keyframes fade {
+      from {
+        opacity: 0;
+      }
+    }
+    @keyframes pop {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.98);
+      }
     }
   `,
 })
-export class Modal implements AfterViewInit {
+export class Modal {
   readonly title = input.required<string>();
   readonly closed = output<void>();
 
-  protected readonly titleId = `modal-title-${nextId++}`;
-  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
-
-  ngAfterViewInit(): void {
-    const element = this.dialog().nativeElement;
-    if (typeof element.showModal === 'function') {
-      element.showModal();
-    } else {
-      element.setAttribute('open', '');
-    }
-  }
-
-  protected close(): void {
-    const element = this.dialog().nativeElement;
-    if (typeof element.close === 'function') {
-      element.close();
-    } else {
-      element.removeAttribute('open');
-      this.closed.emit();
-    }
-  }
-
-  protected onBackdropClick(event: MouseEvent): void {
-    if (event.target === this.dialog().nativeElement) {
-      this.close();
-    }
+  @HostListener('document:keydown.escape')
+  protected onEscape(): void {
+    this.closed.emit();
   }
 }

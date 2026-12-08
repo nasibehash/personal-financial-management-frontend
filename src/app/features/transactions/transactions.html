@@ -1,0 +1,297 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>{{ 'transactions.title' | t }}</h1>
+      <p class="muted">{{ 'transactions.subtitle' | t }}</p>
+    </div>
+    <button
+      type="button"
+      class="btn btn-primary"
+      (click)="openCreate()"
+      [disabled]="accounts().length === 0"
+    >
+      <app-icon name="plus" [size]="18" /> {{ 'transactions.new' | t }}
+    </button>
+  </div>
+
+  @if (accountsLoaded() && accounts().length === 0) {
+    <div class="card hint">
+      <p>{{ 'transactions.needAccount' | t }}</p>
+      <a routerLink="/accounts" class="btn btn-primary">{{ 'transactions.createAccount' | t }}</a>
+    </div>
+  }
+
+  <form class="card filters" [formGroup]="filters" (ngSubmit)="applyFilters()">
+    <div class="field">
+      <label for="f-type">{{ 'transactions.filterType' | t }}</label>
+      <select id="f-type" formControlName="type" (change)="applyFilters()">
+        <option value="">{{ 'transactions.allTypes' | t }}</option>
+        <option value="Income">{{ 'transactions.Income' | t }}</option>
+        <option value="Expense">{{ 'transactions.Expense' | t }}</option>
+        <option value="Transfer">{{ 'transactions.Transfer' | t }}</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="f-category">{{ 'transactions.filterCategory' | t }}</label>
+      <select id="f-category" formControlName="categoryId" (change)="applyFilters()">
+        <option value="">{{ 'transactions.allCategories' | t }}</option>
+        @for (category of categories(); track category.id) {
+          <option [value]="category.id">{{ category.categoryName }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="f-from">{{ 'transactions.from' | t }}</label>
+      <app-date-field
+        fieldId="f-from"
+        formControlName="fromDate"
+        [clearable]="true"
+        (picked)="applyFilters()"
+      />
+    </div>
+    <div class="field">
+      <label for="f-to">{{ 'transactions.to' | t }}</label>
+      <app-date-field
+        fieldId="f-to"
+        formControlName="toDate"
+        [clearable]="true"
+        (picked)="applyFilters()"
+      />
+    </div>
+    @if (hasFilters()) {
+      <button type="button" class="btn btn-ghost" (click)="clearFilters()">
+        {{ 'common.clear' | t }}
+      </button>
+    }
+  </form>
+
+  @if (loadError(); as message) {
+    <div class="alert error" role="alert">
+      {{ message }}
+      <button type="button" class="btn btn-ghost retry" (click)="load()">
+        {{ 'common.retry' | t }}
+      </button>
+    </div>
+  }
+
+  <div class="card list">
+    @if (loading() && !result()) {
+      @for (n of [1, 2, 3, 4, 5]; track n) {
+        <div class="skeleton row-skeleton"></div>
+      }
+    } @else if (result(); as data) {
+      @if (data.items.length === 0) {
+        <app-empty-state
+          icon="swap"
+          [title]="
+            (hasFilters() ? 'transactions.emptyFilteredTitle' : 'transactions.emptyTitle') | t
+          "
+          [message]="
+            (hasFilters() ? 'transactions.emptyFilteredText' : 'transactions.emptyText') | t
+          "
+        />
+      } @else {
+        <ul class="rows" [class.dim]="loading()">
+          @for (transaction of data.items; track transaction.id) {
+            <li class="row">
+              <span class="icon" [class]="transaction.transactionType.toLowerCase()">
+                <app-icon
+                  [name]="
+                    transaction.transactionType === 'Income'
+                      ? 'arrow-down'
+                      : transaction.transactionType === 'Expense'
+                        ? 'arrow-up'
+                        : 'swap'
+                  "
+                  [size]="18"
+                />
+              </span>
+              <div class="main">
+                <strong>{{
+                  transaction.description || categoryName(transaction.categoryId)
+                }}</strong>
+                <span class="muted sub">
+                  {{
+                    transaction.transactionType === 'Transfer'
+                      ? ('transactions.Transfer' | t)
+                      : categoryName(transaction.categoryId)
+                  }}
+                  · {{ route(transaction) }}
+                </span>
+              </div>
+              <div class="side">
+                <span class="amount num" [class]="transaction.transactionType.toLowerCase()">{{
+                  money(transaction)
+                }}</span>
+                <span class="muted sub">{{
+                  transaction.transactionDate | localDate: 'medium'
+                }}</span>
+              </div>
+              <button
+                type="button"
+                class="icon-btn danger"
+                [attr.aria-label]="'transactions.deleteLabel' | t"
+                (click)="deleting.set(transaction)"
+              >
+                <app-icon name="trash" [size]="18" />
+              </button>
+            </li>
+          }
+        </ul>
+
+        @if (data.totalPages > 1) {
+          <nav class="pager" [attr.aria-label]="'transactions.pagination' | t">
+            <span class="muted">{{
+              'transactions.page'
+                | t
+                  : {
+                      page: i18n.number(data.pageNumber),
+                      pages: i18n.number(data.totalPages),
+                      total: i18n.number(data.totalCount),
+                    }
+            }}</span>
+            <div>
+              <button
+                type="button"
+                class="icon-btn"
+                [attr.aria-label]="'transactions.previous' | t"
+                [disabled]="data.pageNumber <= 1"
+                (click)="goTo(data.pageNumber - 1)"
+              >
+                <app-icon [name]="i18n.isRtl() ? 'right' : 'left'" />
+              </button>
+              <button
+                type="button"
+                class="icon-btn"
+                [attr.aria-label]="'transactions.next' | t"
+                [disabled]="data.pageNumber >= data.totalPages"
+                (click)="goTo(data.pageNumber + 1)"
+              >
+                <app-icon [name]="i18n.isRtl() ? 'left' : 'right'" />
+              </button>
+            </div>
+          </nav>
+        }
+      }
+    }
+  </div>
+</div>
+
+@if (formOpen()) {
+  <app-modal [title]="'transactions.new' | t" (closed)="formOpen.set(false)">
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <div class="segmented kinds" role="tablist" [attr.aria-label]="'transactions.kind' | t">
+        @for (option of ['Expense', 'Income', 'Transfer']; track option) {
+          <button
+            type="button"
+            role="tab"
+            [class.active]="kind() === option"
+            [attr.aria-selected]="kind() === option"
+            (click)="setKind($any(option))"
+          >
+            {{ 'transactions.' + option | t }}
+          </button>
+        }
+      </div>
+
+      @if (formError(); as message) {
+        <div class="alert error form-alert" role="alert">{{ message }}</div>
+      }
+
+      <div class="form-grid">
+        <div class="field full">
+          <label for="amount">{{ 'transactions.amount' | t }}</label>
+          <app-money-input
+            fieldId="amount"
+            formControlName="amount"
+            [invalid]="form.controls.amount.touched && form.controls.amount.invalid"
+          />
+          @if (form.controls.amount.touched && form.controls.amount.invalid) {
+            <span class="error">{{ 'transactions.amountError' | t }}</span>
+          }
+        </div>
+
+        @if (kind() !== 'Income') {
+          <div class="field" [class.full]="kind() === 'Expense'">
+            <label for="source">{{
+              (kind() === 'Transfer' ? 'transactions.fromAccount' : 'transactions.paidFrom') | t
+            }}</label>
+            <select id="source" formControlName="sourceAccountId">
+              <option value="">{{ 'transactions.selectAccount' | t }}</option>
+              @for (account of accounts(); track account.id) {
+                <option [value]="account.id">{{ account.accountName }}</option>
+              }
+            </select>
+          </div>
+        }
+
+        @if (kind() !== 'Expense') {
+          <div class="field" [class.full]="kind() === 'Income'">
+            <label for="destination">{{
+              (kind() === 'Transfer' ? 'transactions.toAccount' : 'transactions.depositTo') | t
+            }}</label>
+            <select id="destination" formControlName="destinationAccountId">
+              <option value="">{{ 'transactions.selectAccount' | t }}</option>
+              @for (account of accounts(); track account.id) {
+                <option [value]="account.id">{{ account.accountName }}</option>
+              }
+            </select>
+          </div>
+        }
+
+        @if (kind() !== 'Transfer') {
+          <div class="field">
+            <label for="category">{{ 'transactions.category' | t }}</label>
+            <select id="category" formControlName="categoryId">
+              <option value="">{{ 'transactions.noCategory' | t }}</option>
+              @for (category of formCategories(); track category.id) {
+                <option [value]="category.id">{{ category.categoryName }}</option>
+              }
+            </select>
+          </div>
+        }
+
+        <div class="field" [class.full]="kind() === 'Transfer'">
+          <label for="date">{{ 'transactions.date' | t }}</label>
+          <app-date-field fieldId="date" formControlName="transactionDate" />
+        </div>
+
+        <div class="field full">
+          <label for="note"
+            >{{ 'transactions.note' | t }}
+            <span class="muted">{{ 'common.optional' | t }}</span></label
+          >
+          <input
+            id="note"
+            type="text"
+            formControlName="description"
+            [placeholder]="'transactions.notePlaceholder' | t"
+          />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn btn-ghost" (click)="formOpen.set(false)">
+          {{ 'common.cancel' | t }}
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          @if (saving()) {
+            <span class="spinner"></span>
+          }
+          {{ 'transactions.save' | t }}
+        </button>
+      </div>
+    </form>
+  </app-modal>
+}
+
+@if (deleting(); as transaction) {
+  <app-confirm-dialog
+    [title]="'transactions.deleteTitle' | t"
+    [message]="'transactions.deleteMessage' | t: { name: deleteName(transaction) }"
+    [confirmLabel]="'common.delete' | t"
+    [busy]="deletingBusy()"
+    (confirmed)="confirmDelete()"
+    (cancelled)="deleting.set(null)"
+  />
+}
