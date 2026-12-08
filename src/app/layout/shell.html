@@ -1,39 +1,66 @@
-<header class="bar">
-  <div class="container bar-inner">
-    <a class="brand" routerLink="/" (click)="closeMenu()">
-      <span class="logo" aria-hidden="true">₮</span>
-      <span class="brand-name">مدیریت مالی</span>
+<div class="layout">
+  <aside class="sidebar" [class.open]="menuOpen()">
+    <a class="brand" routerLink="/dashboard" (click)="menuOpen.set(false)">
+      <app-logo-mark aria-hidden="true" [tile]="true" [size]="40" />
+      <app-wordmark class="word" />
     </a>
 
-    <button
-      type="button"
-      class="btn btn-sm menu-toggle"
-      aria-controls="main-nav"
-      [attr.aria-expanded]="menuOpen()"
-      (click)="toggleMenu()"
-    >
-      منو
-    </button>
-
-    <nav id="main-nav" aria-label="منوی اصلی" [class.open]="menuOpen()">
+    <nav [attr.aria-label]="'nav.main' | t">
       @for (item of nav; track item.path) {
         <a
+          class="nav-link"
           [routerLink]="item.path"
           routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: !!item.exact }"
-          (click)="closeMenu()"
-          >{{ item.label }}</a
+          (click)="menuOpen.set(false)"
         >
+          <app-icon [name]="item.icon" />
+          {{ item.label | t }}
+        </a>
       }
     </nav>
 
-    <div class="user">
-      <span class="user-name muted small">{{ auth.user()?.fullName }}</span>
-      <button type="button" class="btn btn-sm" (click)="logout()">خروج</button>
+    <div class="profile">
+      <span class="avatar">{{ initial() }}</span>
+      <span class="name">{{ auth.userName() }}</span>
+      <button
+        type="button"
+        class="icon-btn"
+        [attr.aria-label]="'nav.signOut' | t"
+        [attr.title]="'nav.signOut' | t"
+        (click)="auth.logout()"
+      >
+        <app-icon name="logout" />
+      </button>
     </div>
-  </div>
-</header>
+  </aside>
 
-<main class="container">
-  <router-outlet />
-</main>
+  @if (menuOpen()) {
+    <div class="scrim" (click)="menuOpen.set(false)"></div>
+  }
+
+  <div class="main">
+    <header class="topbar">
+      <button
+        type="button"
+        class="icon-btn menu"
+        [attr.aria-label]="'nav.openMenu' | t"
+        (click)="menuOpen.set(true)"
+      >
+        <app-icon name="menu" />
+      </button>
+      <span class="spacer"></span>
+      <app-lang-switch />
+      <button
+        type="button"
+        class="icon-btn"
+        [attr.aria-label]="(themeService.theme() === 'dark' ? 'theme.toLight' : 'theme.toDark') | t"
+        (click)="themeService.toggle()"
+      >
+        <app-icon [name]="themeService.theme() === 'dark' ? 'sun' : 'moon'" />
+      </button>
+    </header>
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

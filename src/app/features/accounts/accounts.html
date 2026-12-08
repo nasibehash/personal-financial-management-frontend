@@ -1,0 +1,189 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>{{ 'accounts.title' | t }}</h1>
+      <p class="muted">{{ 'accounts.subtitle' | t }}</p>
+    </div>
+    <button type="button" class="btn btn-primary" (click)="openCreate()">
+      <app-icon name="plus" [size]="18" /> {{ 'accounts.new' | t }}
+    </button>
+  </div>
+
+  @if (loadError(); as message) {
+    <div class="alert error" role="alert">
+      {{ message }}
+      <button type="button" class="btn btn-ghost retry" (click)="load()">
+        {{ 'common.retry' | t }}
+      </button>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="grid grid-4">
+      @for (n of [1, 2, 3]; track n) {
+        <div class="skeleton" style="height: 170px"></div>
+      }
+    </div>
+  } @else if (accounts().length === 0 && !loadError()) {
+    <div class="card">
+      <app-empty-state
+        icon="wallet"
+        [title]="'accounts.emptyTitle' | t"
+        [message]="'accounts.emptyText' | t"
+      >
+        <button type="button" class="btn btn-primary" (click)="openCreate()">
+          <app-icon name="plus" [size]="18" /> {{ 'accounts.add' | t }}
+        </button>
+      </app-empty-state>
+    </div>
+  } @else if (accounts().length > 0) {
+    <div class="summary card fit-host">
+      <span class="muted">{{ 'accounts.netWorth' | t }}</span>
+      <strong
+        class="num fit-value"
+        [class.negative]="netWorth() < 0"
+        [style.--chars]="money(netWorth(), currency()).length"
+        >{{ money(netWorth(), currency()) }}</strong
+      >
+    </div>
+
+    <div class="grid grid-4">
+      @for (account of accounts(); track account.id) {
+        <article class="card account fit-host">
+          <header>
+            <span class="chip" [class.liability]="isLiability(account)">
+              <app-icon [name]="account.accountType === 'CreditCard' ? 'card' : 'wallet'" />
+            </span>
+            <div class="title">
+              <h2>{{ account.accountName }}</h2>
+              <span class="badge">{{ 'accountType.' + account.accountType | t }}</span>
+            </div>
+          </header>
+
+          <div
+            class="balance num fit-value"
+            [class.negative]="isLiability(account)"
+            [style.--chars]="money(account.balance, account.currencyCode).length"
+          >
+            {{ money(account.balance, account.currencyCode) }}
+          </div>
+
+          @if (account.creditLimit) {
+            <div class="usage">
+              <div class="bar">
+                <span [style.width.%]="usage(account)" [class.high]="usage(account) > 80"></span>
+              </div>
+              <small class="muted">{{ usageLabel(account) }}</small>
+              <small class="muted">{{ availableCreditLabel(account) }}</small>
+            </div>
+          }
+
+          <footer>
+            <button
+              type="button"
+              class="icon-btn"
+              [attr.aria-label]="'accounts.editLabel' | t"
+              (click)="openEdit(account)"
+            >
+              <app-icon name="edit" [size]="18" />
+            </button>
+            <button
+              type="button"
+              class="icon-btn danger"
+              [attr.aria-label]="'accounts.deleteLabel' | t"
+              (click)="deleting.set(account)"
+            >
+              <app-icon name="trash" [size]="18" />
+            </button>
+          </footer>
+        </article>
+      }
+    </div>
+  }
+</div>
+
+@if (formOpen()) {
+  <app-modal [title]="(editing() ? 'accounts.edit' : 'accounts.new') | t" (closed)="closeForm()">
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      @if (formError(); as message) {
+        <div class="alert error form-alert" role="alert">{{ message }}</div>
+      }
+      <div class="form-grid">
+        <div class="field full">
+          <label for="accountName">{{ 'accounts.name' | t }}</label>
+          <input
+            id="accountName"
+            type="text"
+            formControlName="accountName"
+            [placeholder]="'accounts.namePlaceholder' | t"
+            [class.invalid]="form.controls.accountName.touched && form.controls.accountName.invalid"
+          />
+          @if (form.controls.accountName.touched && form.controls.accountName.invalid) {
+            <span class="error">{{ 'accounts.nameError' | t }}</span>
+          }
+        </div>
+
+        <div class="field" [class.full]="editing()">
+          <label for="accountType">{{ 'accounts.type' | t }}</label>
+          <select id="accountType" formControlName="accountType">
+            @for (type of accountTypes; track type) {
+              <option [value]="type">{{ 'accountType.' + type | t }}</option>
+            }
+          </select>
+          @if (editing()) {
+            <span class="hint">{{ 'accounts.typeLocked' | t }}</span>
+          }
+        </div>
+
+        @if (!editing()) {
+          <div class="field">
+            <label for="openingBalance">{{
+              (isCreditCard() ? 'accounts.balanceOwed' : 'accounts.openingBalance') | t
+            }}</label>
+            <app-money-input fieldId="openingBalance" formControlName="openingBalance" />
+            @if (form.controls.openingBalance.invalid) {
+              <span class="error">{{ 'accounts.balanceError' | t }}</span>
+            }
+          </div>
+        }
+
+        @if (isCreditCard()) {
+          <div class="field full">
+            <label for="creditLimit">{{ 'accounts.creditLimit' | t }}</label>
+            <app-money-input
+              fieldId="creditLimit"
+              formControlName="creditLimit"
+              [invalid]="form.controls.creditLimit.touched && form.controls.creditLimit.invalid"
+            />
+            @if (form.controls.creditLimit.touched && form.controls.creditLimit.invalid) {
+              <span class="error">{{ 'accounts.creditLimitError' | t }}</span>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn btn-ghost" (click)="closeForm()">
+          {{ 'common.cancel' | t }}
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          @if (saving()) {
+            <span class="spinner"></span>
+          }
+          {{ (editing() ? 'accounts.save' : 'accounts.create') | t }}
+        </button>
+      </div>
+    </form>
+  </app-modal>
+}
+
+@if (deleting(); as account) {
+  <app-confirm-dialog
+    [title]="'accounts.deleteTitle' | t"
+    [message]="'accounts.deleteMessage' | t: { name: account.accountName }"
+    [confirmLabel]="'common.delete' | t"
+    [busy]="deletingBusy()"
+    (confirmed)="confirmDelete()"
+    (cancelled)="deleting.set(null)"
+  />
+}

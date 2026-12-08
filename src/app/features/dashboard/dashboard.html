@@ -1,0 +1,206 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>{{ greeting() }}</h1>
+      <p class="muted">
+        {{ 'dashboard.subtitle' | t: { month: (monthLabel | localDate: 'monthYear') } }}
+      </p>
+    </div>
+    @if (accounts().length === 0 && !loading()) {
+      <a routerLink="/accounts" class="btn btn-primary"
+        ><app-icon name="plus" [size]="18" /> {{ 'dashboard.createAccountFirst' | t }}</a
+      >
+    } @else {
+      <a routerLink="/transactions" class="btn btn-primary"
+        ><app-icon name="plus" [size]="18" /> {{ 'dashboard.addTransaction' | t }}</a
+      >
+    }
+  </div>
+
+  @if (error(); as message) {
+    <div class="alert error" role="alert">
+      {{ message }}
+      <button type="button" class="btn btn-ghost retry" (click)="load()">
+        {{ 'common.retry' | t }}
+      </button>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="grid grid-4">
+      @for (n of [1, 2, 3, 4]; track n) {
+        <div class="skeleton" style="height: 112px"></div>
+      }
+    </div>
+    <div class="skeleton" style="height: 320px"></div>
+  } @else if (!error()) {
+    <div class="grid stats">
+      <article class="card stat hero fit-host">
+        <span>{{ 'dashboard.netWorth' | t }}</span>
+        <strong class="num fit-value" [style.--chars]="money(netWorth()).length">{{
+          money(netWorth())
+        }}</strong>
+        <small>{{ accountCountLabel() }}</small>
+      </article>
+      <article class="card stat fit-host">
+        <span class="label"
+          ><i class="pill saving"><app-icon name="wallet" [size]="14" /></i>
+          {{ 'dashboard.savingsBalance' | t }}</span
+        >
+        <strong class="num fit-value" [style.--chars]="money(savingsBalance()).length">{{
+          money(savingsBalance())
+        }}</strong>
+        <small class="muted">{{ savingsHint() }}</small>
+      </article>
+      <article class="card stat fit-host">
+        <span class="label"
+          ><i class="pill income"><app-icon name="arrow-down" [size]="14" /></i>
+          {{ 'dashboard.income' | t }}</span
+        >
+        <strong class="num fit-value positive" [style.--chars]="money(income()).length">{{
+          money(income())
+        }}</strong>
+        <small class="muted">{{ 'dashboard.thisMonth' | t }}</small>
+      </article>
+      <article class="card stat fit-host">
+        <span class="label"
+          ><i class="pill expense"><app-icon name="arrow-up" [size]="14" /></i>
+          {{ 'dashboard.expenses' | t }}</span
+        >
+        <strong class="num fit-value negative" [style.--chars]="money(expense()).length">{{
+          money(expense())
+        }}</strong>
+        <small class="muted">{{ 'dashboard.thisMonth' | t }}</small>
+      </article>
+      <article class="card stat fit-host">
+        <span class="label"
+          ><i class="pill brand"><app-icon name="trend" [size]="14" /></i>
+          {{ 'dashboard.net' | t }}</span
+        >
+        <strong
+          class="num fit-value"
+          [class.negative]="net() < 0"
+          [class.positive]="net() > 0"
+          [style.--chars]="money(net()).length"
+          >{{ money(net()) }}</strong
+        >
+        <small class="muted">{{ 'dashboard.savedHint' | t }}</small>
+      </article>
+    </div>
+
+    <div class="grid grid-2">
+      <section class="card">
+        <div class="card-head">
+          <h2>{{ 'dashboard.spendingByCategory' | t }}</h2>
+        </div>
+        @if (slices().length === 0) {
+          <app-empty-state
+            icon="tag"
+            [title]="'dashboard.noSpendingTitle' | t"
+            [message]="'dashboard.noSpendingText' | t"
+          />
+        } @else {
+          <div class="chart">
+            <svg
+              viewBox="0 0 120 120"
+              role="img"
+              [attr.aria-label]="'dashboard.spendingByCategory' | t"
+            >
+              <circle
+                cx="60"
+                cy="60"
+                r="52"
+                fill="none"
+                stroke="var(--surface-2)"
+                stroke-width="14"
+              />
+              @for (slice of slices(); track slice.label) {
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="52"
+                  fill="none"
+                  stroke-width="14"
+                  transform="rotate(-90 60 60)"
+                  [attr.stroke]="slice.color"
+                  [attr.stroke-dasharray]="slice.dash"
+                  [attr.stroke-dashoffset]="slice.offset"
+                />
+              }
+              <text x="60" y="56" text-anchor="middle" class="t1">
+                {{ 'dashboard.spent' | t }}
+              </text>
+              <text x="60" y="72" text-anchor="middle" class="t2">{{ money(expense()) }}</text>
+            </svg>
+            <ul class="legend">
+              @for (slice of slices(); track slice.label) {
+                <li>
+                  <i [style.background]="slice.color"></i>
+                  <span class="name">{{ slice.label }}</span>
+                  <span class="num muted">{{ percent(slice.percent) }}</span>
+                  <strong class="num">{{ money(slice.value) }}</strong>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>{{ 'dashboard.recent' | t }}</h2>
+          <a routerLink="/transactions">{{ 'common.viewAll' | t }}</a>
+        </div>
+        @if (recent().length === 0) {
+          <app-empty-state
+            icon="swap"
+            [title]="'dashboard.noTransactionsTitle' | t"
+            [message]="'dashboard.noTransactionsText' | t"
+          />
+        } @else {
+          <ul class="activity">
+            @for (transaction of recent(); track transaction.id) {
+              <li>
+                <span class="icon" [class]="transaction.transactionType.toLowerCase()">
+                  <app-icon
+                    [name]="
+                      transaction.transactionType === 'Income'
+                        ? 'arrow-down'
+                        : transaction.transactionType === 'Expense'
+                          ? 'arrow-up'
+                          : 'swap'
+                    "
+                    [size]="16"
+                  />
+                </span>
+                <div class="info">
+                  <strong>{{
+                    transaction.description || categoryName(transaction.categoryId)
+                  }}</strong>
+                  <small class="muted">{{
+                    transaction.transactionDate | localDate: 'short'
+                  }}</small>
+                </div>
+                <span class="num amount" [class]="transaction.transactionType.toLowerCase()">{{
+                  amount(transaction)
+                }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+
+    @if (accounts().length === 0) {
+      <section class="card">
+        <app-empty-state
+          icon="wallet"
+          [title]="'dashboard.startTitle' | t"
+          [message]="'dashboard.startText' | t"
+        >
+          <a routerLink="/accounts" class="btn btn-primary">{{ 'dashboard.addAccount' | t }}</a>
+        </app-empty-state>
+      </section>
+    }
+  }
+</div>

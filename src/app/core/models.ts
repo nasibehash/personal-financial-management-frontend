@@ -1,209 +1,205 @@
-// Shapes of the Personal Financial Management API (see the backend README).
+export type AccountType =
+  | 'Cash'
+  | 'Chequing'
+  | 'Savings'
+  | 'CreditCard'
+  | 'DigitalWallet'
+  | 'Investment'
+  | 'Loan'
+  | 'Other';
 
-export type TransactionType = 'Income' | 'Expense' | 'Transfer';
 export type CategoryType = 'Income' | 'Expense';
-export type AccountType = 'Cash' | 'BankAccount' | 'Card' | 'Savings' | 'DigitalWallet' | 'Other';
-export type GoalStatus = 'Active' | 'Completed' | 'Cancelled';
-export type TransactionSource = 'Manual' | 'Text' | 'Voice';
+export type TransactionType = 'Income' | 'Expense' | 'Transfer';
 
-export const ACCOUNT_TYPES: AccountType[] = [
-  'Cash',
-  'BankAccount',
-  'Card',
-  'Savings',
-  'DigitalWallet',
-  'Other',
-];
-
-export interface User {
+export interface Account {
   id: string;
-  fullName: string;
-  email: string;
+  accountName: string;
+  accountType: AccountType;
+  balance: number;
+  currencyCode: string;
+  creditLimit: number | null;
+  createdAtUtc: string;
 }
 
-export interface AuthResponse {
-  token: string;
-  expiresAtUtc: string;
-  user: User;
+export interface CreateAccountRequest {
+  accountName: string;
+  accountType: AccountType;
+  openingBalance: number;
+  creditLimit: number | null;
 }
 
-export interface LoginRequest {
-  email: string;
-  password: string;
-}
-
-export interface RegisterRequest extends LoginRequest {
-  fullName: string;
+export interface UpdateAccountRequest {
+  accountName: string;
+  creditLimit: number | null;
 }
 
 export interface Category {
   id: string;
-  name: string;
-  type: CategoryType;
+  categoryName: string;
+  description: string | null;
+  categoryType: CategoryType;
+  isDefault: boolean;
+  createdAtUtc: string;
+  updatedAtUtc: string | null;
 }
 
-export interface Account {
-  id: string;
-  name: string;
-  type: AccountType;
-  initialBalance: number;
-  balance: number;
-  isArchived: boolean;
+export interface CreateCategoryRequest {
+  categoryName: string;
+  categoryType: CategoryType;
+  description: string | null;
 }
 
-export interface AccountRequest {
-  name: string;
-  type: AccountType;
-  initialBalance: number;
-  isArchived?: boolean;
+export interface UpdateCategoryRequest {
+  categoryName: string;
+  description: string | null;
 }
 
 export interface Transaction {
   id: string;
-  type: TransactionType;
-  amount: number;
-  date: string;
-  description: string | null;
-  accountId: string;
-  accountName: string;
+  transactionType: TransactionType;
+  sourceAccountId: string | null;
   destinationAccountId: string | null;
-  destinationAccountName: string | null;
   categoryId: string | null;
-  categoryName: string | null;
-  source: TransactionSource;
+  amount: number;
+  currencyCode: string;
+  description: string | null;
+  transactionDate: string;
+  createdAtUtc: string;
 }
 
-export interface TransactionRequest {
-  type: TransactionType;
+export interface CreateTransactionRequest {
+  transactionType: TransactionType;
+  sourceAccountId: string | null;
+  destinationAccountId: string | null;
+  categoryId: string | null;
   amount: number;
-  accountId: string;
-  categoryId?: string | null;
-  destinationAccountId?: string | null;
-  date?: string | null;
-  description?: string | null;
+  description: string | null;
+  transactionDate: string | null;
 }
 
 export interface TransactionFilter {
-  from?: string;
-  to?: string;
-  type?: TransactionType | '';
-  accountId?: string;
+  pageNumber: number;
+  pageSize: number;
+  fromDate?: string;
+  toDate?: string;
   categoryId?: string;
-  search?: string;
-  page?: number;
-  pageSize?: number;
+  type?: TransactionType;
 }
 
-export interface Paged<T> {
+export interface PagedResult<T> {
   items: T[];
-  page: number;
+  pageNumber: number;
   pageSize: number;
   totalCount: number;
   totalPages: number;
 }
 
-export interface FinancialSummary {
-  from: string;
-  to: string;
-  totalIncome: number;
-  totalExpense: number;
-  netAmount: number;
-  savingsRate: number | null;
-  transactionCount: number;
-  averageDailyExpense: number;
-  totalBalance: number;
+export interface TokenResponse {
+  accessToken: string;
+  tokenType: string;
+  expiresIn: number;
 }
 
-export interface CategorySpending {
-  categoryId: string;
-  categoryName: string;
-  total: number;
-  percentage: number;
-  transactionCount: number;
+export interface RegisterRequest {
+  userName: string;
+  password: string;
+  firstName: string;
+  lastName: string;
 }
 
-export interface CategoryBreakdown {
-  from: string;
-  to: string;
-  type: CategoryType;
-  total: number;
-  categories: CategorySpending[];
-}
+export const ACCOUNT_TYPES: AccountType[] = [
+  'Cash',
+  'Chequing',
+  'Savings',
+  'CreditCard',
+  'DigitalWallet',
+  'Investment',
+  'Loan',
+  'Other',
+];
 
-export interface PeriodTotals {
-  from: string;
-  to: string;
-  totalIncome: number;
-  totalExpense: number;
-  netAmount: number;
-}
+export const LIABILITY_TYPES: AccountType[] = ['CreditCard', 'Loan'];
 
-export interface PeriodComparison {
-  current: PeriodTotals;
-  previous: PeriodTotals;
-  incomeChangePercent: number | null;
-  expenseChangePercent: number | null;
-}
-
-export interface Goal {
+export interface FinancialGoal {
   id: string;
-  name: string;
-  description: string | null;
+  goalName: string;
   targetAmount: number;
-  currentAmount: number;
+  currencyCode: string;
+  targetDate: string;
+  totalSaved: number;
   remainingAmount: number;
-  progressPercent: number;
-  startDate: string;
-  deadline: string | null;
-  daysLeft: number | null;
-  requiredMonthlySaving: number | null;
-  isOverdue: boolean;
-  status: GoalStatus;
+  isArchived: boolean;
+}
+
+export interface SaveGoalRequest {
+  goalName: string;
+  targetAmount: number;
+  currencyCode: string;
+  targetDate: string;
+}
+
+export interface GoalRelease {
+  id: string;
+  financialGoalId: string;
+  goalName: string;
+  goalContributionId: string;
+  releaseAmount: number;
+  releaseDate: string;
+  accountId: string;
+  transactionId: string | null;
 }
 
 export interface GoalContribution {
   id: string;
+  financialGoalId: string;
   amount: number;
-  date: string;
-  note: string | null;
+  currency: string;
+  contributionDate: string;
+  accountId: string;
+  transactionId: string | null;
+  remainingAmount: number;
+  release: GoalRelease[];
 }
 
-export interface GoalDetail {
-  goal: Goal;
-  contributions: GoalContribution[];
-}
-
-export interface GoalRequest {
-  name: string;
-  targetAmount: number;
-  deadline?: string | null;
-  description?: string | null;
-  isCancelled?: boolean;
-}
-
-export interface ParsedTransaction {
-  type: TransactionType;
+export interface ContributeRequest {
+  financialGoalId: string;
   amount: number;
-  date: string;
-  description: string | null;
-  accountId: string | null;
-  accountName: string | null;
-  destinationAccountId: string | null;
-  destinationAccountName: string | null;
-  categoryId: string | null;
-  categoryName: string | null;
-  method: 'ai' | 'rules';
+  contributionDate: string;
+  accountId: string;
+  sourceAccountId: string | null;
 }
 
-export interface AiTransactionResult {
-  transcript: string | null;
-  draft: ParsedTransaction;
-  transaction: Transaction | null;
+export interface ReleaseRequest {
+  goalContributionId: string;
+  releaseAmount: number;
+  releaseDate: string;
 }
 
-export interface FinancialInsights {
-  from: string;
-  to: string;
-  insights: string[];
-  generatedByAi: boolean;
+export interface IncomeVsExpense {
+  totalIncome: number;
+  totalExpense: number;
+  newBalance: number;
+  currency: string;
+}
+
+interface ReportMoney {
+  amount: number;
+  currency: { code: string };
+}
+
+export interface MonthlySummary {
+  month: number;
+  result: {
+    totalIncome: ReportMoney;
+    totalExpense: ReportMoney;
+    newBalance: number;
+  };
+}
+
+/** The API sends the transaction type as a number: 1 for income and 2 for expense. */
+export interface CategoryBreakdownItem {
+  categoryId: string;
+  categoryName: string;
+  transactionType: number;
+  totalAmount: number;
 }

@@ -1,18 +1,55 @@
 <!doctype html>
-<html lang="fa" dir="rtl">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>مدیریت مالی شخصی</title>
+    <title>Spendwise</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="ثبت و تحلیل درآمد و هزینه، حساب‌ها، اهداف مالی و دستیار هوشمند"
+      content="Track accounts, transactions, goals and spending with Spendwise."
     />
-    <meta name="theme-color" content="#4f46e5" />
-    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <meta name="theme-color" content="#0b46a6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#011d66" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="favicon.ico" sizes="48x48" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <style>
+      .boot {
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        background: #f3f6fc;
+      }
+      .boot img {
+        border-radius: 26px;
+        box-shadow: 0 14px 30px rgb(1 29 102 / 30%);
+        animation: boot 1.5s ease-in-out infinite;
+      }
+      @keyframes boot {
+        50% {
+          transform: scale(1.08);
+          opacity: 0.88;
+        }
+      }
+      @media (prefers-color-scheme: dark) {
+        .boot {
+          background: #050d22;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot img {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
-    <app-root></app-root>
+    <app-root>
+      <div class="boot" role="status" aria-label="Loading">
+        <img src="icons/icon-192.png" width="96" height="96" alt="" />
+      </div>
+    </app-root>
   </body>
 </html>

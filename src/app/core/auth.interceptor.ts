@@ -1,38 +1,39 @@
-import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { Router } from '@angular/router';
-import { catchError, throwError } from 'rxjs';
-import { API_BASE_URL } from './api-client';
-import { AuthStore } from './auth-store';
+import { catchError, switchMap, throwError } from 'rxjs';
+import { AuthService } from './auth.service';
 
-/** Sends the token with every API call and signs the user out when the API says the session is no longer valid. */
+const PUBLIC_PATHS = ['/auth/login', '/auth/register', '/auth/refresh', '/auth/logout'];
+
+function isPublic(url: string): boolean {
+  return PUBLIC_PATHS.some((path) => url.includes(path));
+}
+
+function withToken(request: HttpRequest<unknown>, token: string | null): HttpRequest<unknown> {
+  return token ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : request;
+}
+
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
-  const store = inject(AuthStore);
-  const router = inject(Router);
-  const base = inject(API_BASE_URL);
+  const auth = inject(AuthService);
 
-  const isApiCall = request.url.startsWith(base);
-  const isCredentialsCall =
-    request.url.startsWith(`${base}/auth/login`) || request.url.startsWith(`${base}/auth/register`);
-  const token = store.token();
+  if (isPublic(request.url)) {
+    return next(request);
+  }
 
-  const authorized =
-    isApiCall && !isCredentialsCall && token
-      ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
-      : request;
-
-  return next(authorized).pipe(
+  return next(withToken(request, auth.token)).pipe(
     catchError((error: unknown) => {
-      if (
-        error instanceof HttpErrorResponse &&
-        error.status === 401 &&
-        isApiCall &&
-        !isCredentialsCall &&
-        store.isAuthenticated()
-      ) {
-        store.logout(router.url);
+      if (!(error instanceof HttpErrorResponse) || error.status !== 401) {
+        return throwError(() => error);
       }
-      return throwError(() => error);
+      return auth.refresh().pipe(
+        switchMap((refreshed) => {
+          if (!refreshed) {
+            auth.expireSession();
+            return throwError(() => error);
+          }
+          return next(withToken(request, auth.token));
+        }),
+      );
     }),
   );
 };

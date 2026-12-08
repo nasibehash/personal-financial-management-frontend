@@ -6,7 +6,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "personal-financial-management-frontend": {
+    "spendwise-frontend": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -30,6 +30,7 @@
               }
             ],
             "styles": [
+              "node_modules/@fontsource-variable/vazirmatn/index.css",
               "src/styles.scss"
             ]
           },
@@ -61,10 +62,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "personal-financial-management-frontend:build:production"
+              "buildTarget": "spendwise-frontend:build:production"
             },
             "development": {
-              "buildTarget": "personal-financial-management-frontend:build:development"
+              "buildTarget": "spendwise-frontend:build:development"
             }
           },
           "defaultConfiguration": "development",

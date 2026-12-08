@@ -1,0 +1,160 @@
+.filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 14px;
+  padding: 16px;
+}
+
+.list {
+  padding: 8px 20px;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transition: opacity 0.15s ease;
+
+  &.dim {
+    opacity: 0.55;
+  }
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+
+  & + & {
+    border-top: 1px solid var(--border);
+  }
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+
+  &.income {
+    background: var(--income-soft);
+    color: var(--income);
+  }
+
+  &.expense {
+    background: var(--expense-soft);
+    color: var(--expense);
+  }
+
+  &.transfer {
+    background: var(--transfer-soft);
+    color: var(--transfer);
+  }
+}
+
+.main,
+.side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.main {
+  flex: 1;
+
+  strong,
+  .sub {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.side {
+  align-items: flex-end;
+}
+
+.sub {
+  font-size: 0.83rem;
+}
+
+.amount {
+  font-weight: 700;
+
+  &.income {
+    color: var(--income);
+  }
+
+  &.expense {
+    color: var(--expense);
+  }
+
+  &.transfer {
+    color: var(--transfer);
+  }
+}
+
+.row-skeleton {
+  height: 56px;
+  margin: 12px 0;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+
+  .icon-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+}
+
+.kinds {
+  display: grid;
+  width: 100%;
+  margin-bottom: 20px;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.form-alert {
+  margin-bottom: 16px;
+}
+
+.retry {
+  margin-inline-start: 12px;
+  height: 32px;
+}
+
+@media (max-width: 900px) {
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  background: var(--brand-soft);
+  border-color: transparent;
+
+  p {
+    color: var(--text);
+    font-weight: 600;
+  }
+}

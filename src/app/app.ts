@@ -1,15 +1,19 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { ConfirmHost } from './shared/confirm';
+import { ThemeService } from './shared/theme.service';
 import { ToastHost } from './shared/toast';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, ToastHost, ConfirmHost],
+  imports: [RouterOutlet, ToastHost],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <router-outlet />
     <app-toast-host />
-    <app-confirm-host />
   `,
 })
-export class App {}
+export class App {
+  constructor() {
+    inject(ThemeService);
+  }
+}

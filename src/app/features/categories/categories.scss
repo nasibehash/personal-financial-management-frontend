@@ -1,0 +1,49 @@
+.category {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+
+  .info {
+    flex: 1;
+    min-width: 0;
+
+    p {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 0.85rem;
+    }
+  }
+}
+
+.dot {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--expense-soft);
+  color: var(--expense);
+
+  &.income {
+    background: var(--income-soft);
+    color: var(--income);
+  }
+}
+
+.row-actions {
+  display: flex;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.form-alert {
+  margin-bottom: 16px;
+}
